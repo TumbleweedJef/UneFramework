@@ -76,7 +76,10 @@ namespace UneFramework
             componentList.ForEach(a => { a.Destruction(this); });
         }
 
+        protected virtual void OnDestruction()
+        {
 
+        }
         private void BeginPlay()
         {
             componentList.ForEach(a => { a.BeginPlay(this); });

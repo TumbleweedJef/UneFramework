@@ -14,12 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_GroupName: Default Local Group
   m_GUID: b1d429bddc4395e4c8a5bd736a0f56f2
-  m_SerializeEntries:
-  - m_GUID: 22efcfa99b60d9f4eb35eeaedd4908ef
-    m_Address: Assets/GameRes/UI/StartPanel.prefab
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
+  m_SerializeEntries: []
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 85989236ee00fc44caf115a58f2cfde6, type: 2}
   m_SchemaSet:
