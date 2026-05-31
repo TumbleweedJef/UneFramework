@@ -4,23 +4,26 @@ using UnityEngine;
 public interface IActor
 {
     Transform Transform { get; }
+    ActorPresentation Presentation { get; }
     T GetComp<T>() where T : class, IComponent;
-
+    T TryGetComp<T>() where T : class, IComponent;
     /// <summary>
-    /// Ö÷¶¯Ìí¼ÓµÄ×é¼þ
+    /// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Óµï¿½ï¿½ï¿½ï¿½
     /// </summary>
     /// <typeparam name="T"></typeparam>
     void AddComp<T>(bool isSingleton = false) where T : BaseComponent, new();
 
     /// <summary>
-    /// Ò»°ãÓÃÓÚÒÀÀµ×é¼þµÄ×Ô¶¯×¢²á
+    /// Ò»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ô¶ï¿½×¢ï¿½ï¿½
     /// </summary>
     /// <param name="component"></param>
     void RegisterComp(BaseComponent component);
 
     /// <summary>
-    /// ÒÆ³ý×é¼þ
+    /// ï¿½Æ³ï¿½ï¿½ï¿½ï¿½
     /// </summary>
     /// <param name="component"></param>
     void RemoveComp<T>(bool isSingleton = false) where T : BaseComponent;
+
+    bool IsLocal();
 }

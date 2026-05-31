@@ -1,7 +1,4 @@
-// ---------------------
-// UI框架核心类
-// ---------------------
-
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using System.Collections.Generic;
@@ -12,15 +9,18 @@ namespace UneFramework
     {
         private Transform canvasRoot;
         private Dictionary<UILayer, Transform> layerDic;
-        private Dictionary<string, IPanel> panelDic = new Dictionary<string, IPanel>();
+        private Dictionary<string, IPanel> panelDic = new();
         private IResMgr mResMgr;
+        private Text mTipsText;
+        private TipsHideRunner mTipsHideRunner;
+        private const float TipsDuration = 3f;
 
         private const string UIPath = "Assets/GameRes/UI";
         private const string UIExtension = ".prefab";
         private AssetLoader mLoader;
+
         public void Initialize()
         {
-
             mLoader = new AssetLoader
             {
                 Path = UIPath,
@@ -37,22 +37,20 @@ namespace UneFramework
 
         public void Deserialize()
         {
-            //TODO
         }
 
         private void CreateCanvasRoot()
         {
+            if (canvasRoot != null) return;
+
+            canvasRoot = GameObject.Find("UIRootCanvas")?.transform;
             if (canvasRoot == null)
             {
-                canvasRoot = GameObject.Find("Canvas")?.transform;
-                if (canvasRoot == null)
-                {
-                    canvasRoot = new GameObject("Canvas").transform;
-                    Canvas canvas = canvasRoot.gameObject.AddComponent<Canvas>();
-                    canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                    canvasRoot.gameObject.AddComponent<CanvasScaler>();
-                    canvasRoot.gameObject.AddComponent<GraphicRaycaster>();
-                }
+                canvasRoot = new GameObject("UIRootCanvas").transform;
+                Canvas canvas = canvasRoot.gameObject.AddComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvasRoot.gameObject.AddComponent<CanvasScaler>();
+                canvasRoot.gameObject.AddComponent<GraphicRaycaster>();
             }
         }
 
@@ -74,98 +72,143 @@ namespace UneFramework
                     rect.anchorMax = Vector2.one;
                     rect.offsetMin = Vector2.zero;
                     rect.offsetMax = Vector2.zero;
-                    layerDic.Add(layer, layerTrans);
                 }
-            }
-
-            foreach (UILayer layer in System.Enum.GetValues(typeof(UILayer)))
-            {
-                string layerName = layer.ToString();
-                Transform layerTrans = canvasRoot.Find(layerName);
+                layerDic[layer] = layerTrans;
             }
         }
 
         public T ShowPanel<T>(string panelName, UILayer layer = UILayer.Normal) where T : IPanel
         {
-            if (panelDic.ContainsKey(panelName))
+            if (panelDic.TryGetValue(panelName, out var existing))
             {
-                panelDic[panelName].Show();
-                return (T)panelDic[panelName];
+                existing.Show();
+                return (T)existing;
             }
 
-            GameObject panelObj = Object.Instantiate(mResMgr.Load<GameObject>(mLoader, panelName), layerDic[layer]);
-            panelObj.TryGetComponent(out T panel);
-            if (panel != null)
+            var panelObj = Object.Instantiate(mResMgr.Load<GameObject>(mLoader, panelName), layerDic[layer]);
+            if (panelObj.TryGetComponent(out T panel))
             {
+                InitPanel(panel);
                 panelDic.Add(panelName, panel);
                 return panel;
             }
-            else
-            {
-                Debug.LogError($"{panelObj.name} ShowPanel 出错啦！");
-                return default(T);
-            }
+
+            Debug.LogError($"[UIMgr] ShowPanel failed: {panelObj.name} does not have component {typeof(T).Name}");
+            return default;
         }
 
-
-        //TODO:这里要传入模块名字
         public T ShowPanel<T>(UILayer layer = UILayer.Normal) where T : IPanel
         {
             string panelName = typeof(T).Name;
-            if (panelDic.ContainsKey(panelName))
+            if (panelDic.TryGetValue(panelName, out var existing))
             {
-                panelDic[panelName].Show();
-                return (T)panelDic[panelName];
+                existing.Show();
+                return (T)existing;
             }
 
-            GameObject panelObj = Object.Instantiate(mResMgr.Load<GameObject>(panelName), layerDic[layer]);
-            panelObj.TryGetComponent(out T panel);
-            if (panel != null)
+            var panelObj = Object.Instantiate(mResMgr.Load<GameObject>(mLoader, panelName), layerDic[layer]);
+            if (panelObj.TryGetComponent(out T panel))
             {
-                panelDic.Add(panelName, panel);
+                InitPanel(panel);
                 panel.Show();
+                panelDic.Add(panelName, panel);
                 return panel;
             }
-            else
-            {
-                Debug.LogError($"{panelObj.name} ShowPanel 出错啦！");
-                return default(T);
-            }
+
+            Debug.LogError($"[UIMgr] ShowPanel failed: {panelObj.name} does not have component {typeof(T).Name}");
+            return default;
+        }
+
+        private void InitPanel(IPanel panel)
+        {
+            if (panel is UneUI uneUI)
+                uneUI.Construct();
         }
 
         public void HidePanel(string panelName)
         {
-            if (panelDic.ContainsKey(panelName))
-            {
-                panelDic[panelName].Hide();
-            }
-        }
-
-        public void DestroyPanel(string panelName)
-        {
-            if (panelDic.ContainsKey(panelName))
-            {
-                GameObject.Destroy(panelDic[panelName].gameObject);
-                panelDic.Remove(panelName);
-            }
+            if (panelDic.TryGetValue(panelName, out var panel))
+                panel.Hide();
         }
 
         public void HidePanel(IPanel panel)
         {
-            foreach (var kv in panelDic)
+            panel?.Hide();
+        }
+
+        public void DestroyPanel(string panelName)
+        {
+            if (panelDic.TryGetValue(panelName, out var panel))
             {
-                if (kv.Value == panel)
-                {
-                    panel.Hide(); // 调用面板的隐藏方法
-                    break;
-                }
+                GameObject.Destroy(panel.gameObject);
+                panelDic.Remove(panelName);
             }
+        }
+
+        public void ShowTips(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            EnsureTipsText();
+            if (mTipsText != null && mTipsHideRunner != null)
+            {
+                mTipsText.text = text;
+                mTipsText.gameObject.SetActive(true);
+                mTipsHideRunner.HideAfter(TipsDuration);
+            }
+        }
+
+        private void EnsureTipsText()
+        {
+            if (mTipsText != null) return;
+            if (canvasRoot == null || !layerDic.TryGetValue(UILayer.Tips, out var tipsLayer))
+                return;
+
+            var go = new GameObject("TipsText");
+            go.transform.SetParent(tipsLayer, false);
+
+            var rect = go.AddComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+
+            mTipsText = go.AddComponent<Text>();
+            mTipsText.text = "";
+            mTipsText.color = Color.white;
+            mTipsText.fontSize = 28;
+            mTipsText.alignment = TextAnchor.MiddleCenter;
+            mTipsText.raycastTarget = false;
+            var defaultFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (defaultFont != null) mTipsText.font = defaultFont;
+            mTipsText.gameObject.SetActive(false);
+
+            mTipsHideRunner = go.AddComponent<TipsHideRunner>();
+            mTipsHideRunner.Init(mTipsText);
         }
     }
 
-    // ---------------------
-    // 事件系统扩展
-    // ---------------------
+    internal class TipsHideRunner : MonoBehaviour
+    {
+        private Text mText;
+        private Coroutine mCoroutine;
+
+        public void Init(Text text) => mText = text;
+
+        public void HideAfter(float seconds)
+        {
+            if (mCoroutine != null) StopCoroutine(mCoroutine);
+            mCoroutine = StartCoroutine(HideAfterRoutine(seconds));
+        }
+
+        private IEnumerator HideAfterRoutine(float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+            if (mText != null) mText.gameObject.SetActive(false);
+            mCoroutine = null;
+        }
+    }
+
     public static class EventTriggerListener
     {
         public static void AddClick(GameObject go, UnityEngine.Events.UnityAction action)
@@ -176,9 +219,9 @@ namespace UneFramework
         }
     }
 
-
     public class MessageBox : BasePanel
     {
-        // 弹窗具体实现...
+        protected override void OnShow() { }
+        protected override void OnHide() { }
     }
 }

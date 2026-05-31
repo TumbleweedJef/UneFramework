@@ -2,32 +2,32 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-public class Timer : MonoBehaviour,ITimer
+public class UneTimer : MonoBehaviour,IUneTimer
 {
     private float delay;
     private float interval;
     private bool isLooping;
     private Action callback;
-    private Coroutine timerCoroutine;
+    private Coroutine UneTimerCoroutine;
 
-    // µ±Ç°¼ÆÊ±Æ÷×´Ì¬
+    // ï¿½ï¿½Ç°ï¿½ï¿½Ê±ï¿½ï¿½×´Ì¬
     public bool IsRunning { get; private set; }
     public bool IsPaused { get; private set; }
 
     /// <summary>
-    /// ´´½¨²¢Æô¶¯¼ÆÊ±Æ÷
+    /// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
     /// </summary>
-    /// <param name="mono">MonoBehaviourÊµÀý</param>
-    /// <param name="delay">ÑÓ³ÙÊ±¼ä(Ãë)</param>
-    /// <param name="callback">»Øµ÷·½·¨</param>
-    /// <param name="interval">Ñ­»·¼ä¸ô(Ãë£¬0±íÊ¾µ¥´ÎÖ´ÐÐ)</param>
-    /// <returns>TimerÊµÀý</returns>
-    public static Timer Start(MonoBehaviour mono, float delay, Action callback, float interval = 0f)
+    /// <param name="mono">MonoBehaviourÊµï¿½ï¿½</param>
+    /// <param name="delay">ï¿½Ó³ï¿½Ê±ï¿½ï¿½(ï¿½ï¿½)</param>
+    /// <param name="callback">ï¿½Øµï¿½ï¿½ï¿½ï¿½ï¿½</param>
+    /// <param name="interval">Ñ­ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ë£¬0ï¿½ï¿½Ê¾ï¿½ï¿½ï¿½ï¿½Ö´ï¿½ï¿½)</param>
+    /// <returns>UneTimerÊµï¿½ï¿½</returns>
+    public static UneTimer Start(MonoBehaviour mono, float delay, Action callback, float interval = 0f)
     {
-        Timer timer = mono.gameObject.AddComponent<Timer>();
-        timer.Initialize(delay, callback, interval);
-        timer.StartTimer();
-        return timer;
+        UneTimer UneTimer = mono.gameObject.AddComponent<UneTimer>();
+        UneTimer.Initialize(delay, callback, interval);
+        UneTimer.StartUneTimer();
+        return UneTimer;
     }
 
     private void Initialize(float delay, Action callback, float interval)
@@ -38,34 +38,34 @@ public class Timer : MonoBehaviour,ITimer
         this.isLooping = interval > 0;
     }
 
-    private void StartTimer()
+    private void StartUneTimer()
     {
-        if (timerCoroutine != null)
-            StopCoroutine(timerCoroutine);
+        if (UneTimerCoroutine != null)
+            StopCoroutine(UneTimerCoroutine);
 
-        timerCoroutine = StartCoroutine(TimerRoutine());
+        UneTimerCoroutine = StartCoroutine(UneTimerRoutine());
         IsRunning = true;
         IsPaused = false;
     }
 
-    private IEnumerator TimerRoutine()
+    private IEnumerator UneTimerRoutine()
     {
-        // ³õÊ¼ÑÓ³Ù
+        // ï¿½ï¿½Ê¼ï¿½Ó³ï¿½
         yield return new WaitForSeconds(delay);
 
         do
         {
-            // Ö´ÐÐ»Øµ÷
+            // Ö´ï¿½Ð»Øµï¿½
             callback?.Invoke();
 
             if (isLooping)
             {
-                // µÈ´ý¼ä¸ôÊ±¼ä
+                // ï¿½È´ï¿½ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
                 yield return new WaitForSeconds(interval);
             }
         } while (isLooping && IsRunning);
 
-        // µ¥´ÎÖ´ÐÐÍê³Éºó×Ô¶¯Ïú»Ù
+        // ï¿½ï¿½ï¿½ï¿½Ö´ï¿½ï¿½ï¿½ï¿½Éºï¿½ï¿½Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½
         if (!isLooping)
         {
             Destroy(this);
@@ -73,38 +73,38 @@ public class Timer : MonoBehaviour,ITimer
     }
 
     /// <summary>
-    /// ÔÝÍ£¼ÆÊ±Æ÷
+    /// ï¿½ï¿½Í£ï¿½ï¿½Ê±ï¿½ï¿½
     /// </summary>
     public void Pause()
     {
         if (IsRunning && !IsPaused)
         {
-            StopCoroutine(timerCoroutine);
+            StopCoroutine(UneTimerCoroutine);
             IsPaused = true;
         }
     }
 
     /// <summary>
-    /// »Ö¸´¼ÆÊ±Æ÷
+    /// ï¿½Ö¸ï¿½ï¿½ï¿½Ê±ï¿½ï¿½
     /// </summary>
     public void Resume()
     {
         if (IsRunning && IsPaused)
         {
-            timerCoroutine = StartCoroutine(TimerRoutine());
+            UneTimerCoroutine = StartCoroutine(UneTimerRoutine());
             IsPaused = false;
         }
     }
 
     /// <summary>
-    /// Í£Ö¹²¢Ïú»Ù¼ÆÊ±Æ÷
+    /// Í£Ö¹ï¿½ï¿½ï¿½ï¿½ï¿½Ù¼ï¿½Ê±ï¿½ï¿½
     /// </summary>
     public void Stop()
     {
         IsRunning = false;
-        if (timerCoroutine != null)
+        if (UneTimerCoroutine != null)
         {
-            StopCoroutine(timerCoroutine);
+            StopCoroutine(UneTimerCoroutine);
         }
         Destroy(this);
     }

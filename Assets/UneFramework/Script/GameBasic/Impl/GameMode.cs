@@ -25,6 +25,7 @@ namespace UneFramework
                     Debug.LogWarning("BasePlayerController 未指定！", this);
                     return null;
                 }
+
                 return mPlayerController;
             }
         }
@@ -38,6 +39,7 @@ namespace UneFramework
                     Debug.LogWarning("BaseGameState 未指定！", this);
                     return null;
                 }
+
                 return mGameState;
             }
         }
@@ -51,6 +53,7 @@ namespace UneFramework
                     Debug.LogWarning("PlayerState 未指定！", this);
                     return null;
                 }
+
                 return mPlayerState;
             }
         }
@@ -64,6 +67,7 @@ namespace UneFramework
                     Debug.LogWarning("BaseHUD 未指定！", this);
                     return null;
                 }
+
                 return mHUD;
             }
         }
@@ -73,10 +77,35 @@ namespace UneFramework
         public List<BaseSystem> SystemList = new List<BaseSystem>();
 
         // 保存所有的 Mgr 管理器旨在为游戏提供一些方便的功能 补完Unity的一些功能不足
-        private List<IMgr> mMgrList = new List<IMgr>();
-        private List<IActor> mActorList = new List<IActor>();
+        protected List<IMgr> mMgrList = new List<IMgr>();
+        protected List<Actor> mActorList = new List<Actor>();
 
         #region Impl
+
+        public void RegisterActor(Actor actor)
+        {
+            if (!mActorList.Contains(actor))
+            {
+                mActorList.Add(actor);
+            }
+        }
+
+        public void KillActor(Actor actor)
+        {
+            mActorList.Remove(actor);
+            actor.Destruction();
+        }
+
+        public IReadOnlyList<Actor> GetActorsWithComponent<T>() where T : class, IComponent
+        {
+            var result = new List<Actor>();
+            foreach (var actor in mActorList)
+            {
+                if (actor.TryGetComp<T>() != null)
+                    result.Add(actor);
+            }
+            return result;
+        }
 
         public static T GetMgrSafe<T>() where T : class, IMgr
         {
@@ -98,6 +127,7 @@ namespace UneFramework
                     return typedMgr;
                 }
             }
+
             throw new InvalidOperationException($"无法找到类型为 {typeof(T).Name} 的 Mgr");
         }
 
@@ -111,6 +141,7 @@ namespace UneFramework
                     return typedSystem;
                 }
             }
+
             throw new InvalidOperationException($"无法找到类型为 {typeof(T).Name} 的 System");
         }
 
@@ -144,24 +175,31 @@ namespace UneFramework
 
             ConstructBasic();
             ConstructSystem();
-
-            CreateDefPawnByTransform(GameplayStatics.GetStartPoint());
         }
 
         private void Start()
         {
             SystemBeginPlay();
-
+            ActorBeginPlay();
+            CreateDefPawnByTransform(GameplayStatics.GetStartPoint());
+            
             GameState.StartGame();
         }
 
         private void FixedUpdate()
         {
-            SystemList.ForEach(a => { a.Tick(Time.deltaTime); });
+            float deltaTime = Time.deltaTime;
+            for (int i = 0; i < mActorList.Count; i++)
+            {
+                mActorList[i].Tick(deltaTime);
+            }
+
+            SystemList.ForEach(a => { a.Tick(deltaTime); });
         }
 
         private void OnDestroy()
         {
+            DestructionAllActor();
             DestructionAllSystem();
             ReleaseBasic();
             DeserializeDependentFramework();
@@ -173,7 +211,6 @@ namespace UneFramework
         /// </summary>
         protected virtual void RegisterDependentMgr()
         {
-
         }
 
         private void LoadDependentMgr()
@@ -202,6 +239,14 @@ namespace UneFramework
             mMgrList = null;
         }
 
+        private void ActorBeginPlay()
+        {
+            for (int i = 0; i < mActorList.Count; i++)
+            {
+                mActorList[i].BeginPlay();
+            }
+        }
+
         protected virtual void SystemBeginPlay()
         {
             SystemList.ForEach(a => { a.BeginPlay(this); });
@@ -209,7 +254,6 @@ namespace UneFramework
 
         protected virtual void Release()
         {
-
         }
 
         private void ConstructBasic()
@@ -264,6 +308,16 @@ namespace UneFramework
             {
                 system.Construct(this);
             }
+        }
+
+        private void DestructionAllActor()
+        {
+            for (int i = mActorList.Count - 1; i >= 0; i--)
+            {
+                mActorList[i].Destruction();
+            }
+
+            mActorList.Clear();
         }
 
         private void DestructionAllSystem()

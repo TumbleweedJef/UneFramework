@@ -8,7 +8,7 @@ public class GameplayStatics : Singleton<GameplayStatics>, IGameplayStatics
 {
     public static bool IsGMMode = false;
     public Transform StartPoint;
-    
+
     public static void RestartLevel()
     {
         string currentScene = SceneManager.GetActiveScene().name;
@@ -48,7 +48,7 @@ public class GameplayStatics : Singleton<GameplayStatics>, IGameplayStatics
         return null;
     }
 
-    public static void LoadSceneAsync(string sceneName, Action onComplete)
+    public static void LoadSceneAsync(string sceneName, Action onComplete = null)
     {
         Instance.StartCoroutine(LoadSceneAsyncCoroutine(sceneName, onComplete));
     }

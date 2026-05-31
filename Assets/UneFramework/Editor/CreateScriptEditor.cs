@@ -78,7 +78,7 @@ public class CreateScriptEditor : EditorWindow
                 string implScriptContent = 
                     $@"
 using UneFramework;
-public partial class {scriptName}Comp :BaseComponent, I{scriptName}Comp
+public class {scriptName}Comp : BaseComponent, I{scriptName}Comp
 {{
     protected override void OnBeginPlay()
     {{
@@ -86,58 +86,6 @@ public partial class {scriptName}Comp :BaseComponent, I{scriptName}Comp
 }}";
                 File.WriteAllText(implScriptPath, implScriptContent);
                 AssetDatabase.ImportAsset(implScriptPath);
-            }
-            
-            string dataFolderPath = Path.Combine(implFolderPath, "Data");
-            if (!Directory.Exists(dataFolderPath))
-            {
-                Directory.CreateDirectory(dataFolderPath);
-            }
-
-            string dataScriptPath = Path.Combine(dataFolderPath, scriptName + "CompData.cs");
-            if (!File.Exists(dataScriptPath))
-            {
-                string dataScriptContent = 
-$@"
-using UnityEngine;
-
-public partial class {scriptName}Comp
-{{
-    #region Serialize
-
-    public override void Serialize(ScriptableObject scriptableObject)
-    {{
-        if (scriptableObject is {scriptName}CompData componentSO)
-        {{
-            // 在这里实现序列化逻辑
-        }}
-        else
-        {{
-            Debug.LogError(""Failed to serialize: ScriptableObject is not of type {scriptName}ComponentData."");
-        }}
-    }}
-
-    public override void Deserialize(ScriptableObject scriptableObject)
-    {{
-        if (scriptableObject is {scriptName}CompData componentSO)
-        {{
-            // 在这里实现反序列化逻辑
-        }}
-        else
-        {{
-            Debug.LogError(""Failed to deserialize: ScriptableObject is not of type {scriptName}ComponentData."");
-        }}
-    }}
-
-    #endregion
-}}
-
-[CreateAssetMenu(fileName = ""{scriptName}Component_SO"", menuName = ""ScriptableObjects/{scriptName}Component_SO"")]
-public class {scriptName}CompData : ScriptableObject
-{{
-}}";
-                File.WriteAllText(dataScriptPath, dataScriptContent);
-                AssetDatabase.ImportAsset(dataScriptPath);
             }
         }else if (parentFolderName == "System")
         {
@@ -160,7 +108,7 @@ public class {scriptName}CompData : ScriptableObject
                 string implScriptContent =
                     $@"
 using UneFramework;
-public partial class {scriptName}System :BaseSystem, I{scriptName}System
+public class {scriptName}System : BaseSystem, I{scriptName}System
 {{
     protected override void OnBeginPlay()
     {{
@@ -168,58 +116,6 @@ public partial class {scriptName}System :BaseSystem, I{scriptName}System
 }}";
                 File.WriteAllText(implScriptPath, implScriptContent);
                 AssetDatabase.ImportAsset(implScriptPath);
-            }
-
-            string dataFolderPath = Path.Combine(implFolderPath, "Data");
-            if (!Directory.Exists(dataFolderPath))
-            {
-                Directory.CreateDirectory(dataFolderPath);
-            }
-
-            string dataScriptPath = Path.Combine(dataFolderPath, scriptName + "SystemData.cs");
-            if (!File.Exists(dataScriptPath))
-            {
-                string dataScriptContent =
-$@"
-using UnityEngine;
-
-public partial class {scriptName}System
-{{
-    #region Serialize
-
-    public override void Serialize(ScriptableObject scriptableObject)
-    {{
-        if (scriptableObject is {scriptName}SystemData systemDataSO)
-        {{
-            // 在这里实现序列化逻辑
-        }}
-        else
-        {{
-            Debug.LogError(""Failed to serialize: ScriptableObject is not of type {scriptName}systemDataSO."");
-        }}
-    }}
-
-    public override void Deserialize(ScriptableObject scriptableObject)
-    {{
-        if (scriptableObject is {scriptName}SystemData systemDataSO)
-        {{
-            // 在这里实现反序列化逻辑
-        }}
-        else
-        {{
-            Debug.LogError(""Failed to deserialize: ScriptableObject is not of type {scriptName}ComponentData."");
-        }}
-    }}
-
-    #endregion
-}}
-
-[CreateAssetMenu(fileName = ""{scriptName}System_SO"", menuName = ""ScriptableObjects/{scriptName}System_SO"")]
-public class {scriptName}SystemData : ScriptableObject
-{{
-}}";
-                File.WriteAllText(dataScriptPath, dataScriptContent);
-                AssetDatabase.ImportAsset(dataScriptPath);
             }
         }
         else

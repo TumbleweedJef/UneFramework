@@ -19,4 +19,6 @@ public interface IUIMgr : IMgr
     void HidePanel(IPanel panel);
 
     void DestroyPanel(string panelName);
+
+    void ShowTips(string text);
 }

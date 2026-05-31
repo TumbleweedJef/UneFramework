@@ -1,80 +1,48 @@
-using Sirenix.OdinInspector;
+using System;
 using UnityEngine;
 
 namespace UneFramework
 {
-    [RequireComponent(typeof(Actor))]
-    public abstract class BaseComponent : MonoBehaviour, ISerializer, IComponent
+    public abstract class BaseComponent : MonoBehaviour, IComponent
     {
-        /// <summary>
-        /// 数据模板，策划配置的
-        /// </summary>
-        [Header("是否依赖SO数据")] public bool RelyOnSO = false;/// 
-
-        [Header("数据模板"), ShowIf("RelyOnSO", true)] public ScriptableObject TempSO;
-
-        [Header("是否有持久化数据"), ShowIf("RelyOnSO", true)] public bool HasPersiSO = false;
-
-        [Header("持久化数据"), ShowIf("HasPersiSO", true)]
-        public ScriptableObject PersiSO;
-
         protected IActor mOwnerActor;
 
         private void Start()
         {
-            //TODO:这里时序可能会出问题 后续有待观察
-            if (mOwnerActor == null)
+            if (mOwnerActor != null) return;
+
+            var actor = GetComponent<Actor>();
+            if (actor != null)
             {
-                mOwnerActor = GetComponent<Actor>();
-                mOwnerActor.RegisterComp(this);
+                mOwnerActor = actor;
+                actor.RegisterComp(this);
             }
         }
 
         public void Construct(IActor actor)
         {
             mOwnerActor = actor;
-
-            if (HasPersiSO)
-            {
-                if (PersiSO != null)
-                {
-                    Deserialize(PersiSO);
-                }
-                else
-                {
-                    Debug.LogError("没有找到持久化数据");
-                }
-            }
-            else
-            {
-                if (TempSO != null)
-                {
-                    Deserialize(TempSO);
-                }
-            }
-
             OnConstruct();
             RegisterEvent();
-
         }
 
-        /// <summary>
-        /// 初始化组件前先序列化数据 只构造与自己相关的东西
-        /// </summary>
         protected virtual void OnConstruct()
         {
-
         }
 
         protected virtual void RegisterEvent()
         {
+        }
 
+        protected void AddListener<T>(Action<T> handler, EventPriority priority = EventPriority.Normal)
+            where T : GameEvent
+        {
+            EventMgr.Instance.AddListener(this, handler, priority);
         }
 
         public void BeginPlay(IActor actor)
         {
             Debug.Assert(mOwnerActor == actor);
-
             OnBeginPlay();
         }
 
@@ -87,30 +55,12 @@ namespace UneFramework
         public void Destruction(IActor actor)
         {
             Debug.Assert(mOwnerActor == actor);
-
-            if (PersiSO != null)
-            {
-                Serialize(PersiSO);
-            }
-
+            EventMgr.Instance.RemoveAllListeners(this);
             OnDestruction();
         }
 
-        public virtual void OnDestruction()
-        {
-
-        }
-
-        public virtual void Serialize(ScriptableObject scriptableObject)
+        protected virtual void OnDestruction()
         {
         }
-
-
-
-        public virtual void Deserialize(ScriptableObject scriptableObject)
-        {
-        }
-
-
     }
 }

@@ -1,18 +1,10 @@
-using Sirenix.OdinInspector;
-using Unity.VisualScripting;
+using System;
 using UnityEngine;
 
 namespace UneFramework
 {
-    public abstract class BaseSystem : MonoBehaviour, ISerializer, ISystem
+    public abstract class BaseSystem : MonoBehaviour, ISystem
     {
-        /// <summary>
-        /// 数据模板，策划配置的
-        /// </summary>
-        [Header("是否依赖SO数据模板")] public bool RelyOnSO = false;/// 
-
-        [ShowIf("RelyOnSO", true)] public ScriptableObject TempSO;
-
         protected IGameMode mGameMode;
 
         protected EventMgr mEventMgr;
@@ -22,26 +14,22 @@ namespace UneFramework
             mGameMode = gameMode;
             mEventMgr = EventMgr.Instance;
 
-            if (TempSO != null)
-            {
-                Deserialize(TempSO);
-            }
-
             OnConstruct();
             RegisterEvent();
         }
 
-        /// <summary>
-        /// 初始化组件前先序列化数据 只构造与自己相关的东西
-        /// </summary>
         protected virtual void OnConstruct()
         {
-
         }
 
         protected virtual void RegisterEvent()
         {
+        }
 
+        protected void AddListener<T>(Action<T> handler, EventPriority priority = EventPriority.Normal)
+            where T : GameEvent
+        {
+            mEventMgr.AddListener(this, handler, priority);
         }
 
         public void BeginPlay(IGameMode gameMode)
@@ -61,24 +49,12 @@ namespace UneFramework
         {
             Debug.Assert(mGameMode == gameMode);
 
+            mEventMgr.RemoveAllListeners(this);
             OnDestruction();
         }
 
         public virtual void OnDestruction()
         {
-
         }
-
-        public virtual void Serialize(ScriptableObject scriptableObject)
-        {
-        }
-
-
-
-        public virtual void Deserialize(ScriptableObject scriptableObject)
-        {
-        }
-
-
     }
 }

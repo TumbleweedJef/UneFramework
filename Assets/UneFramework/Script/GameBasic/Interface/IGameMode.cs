@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using UneFramework;
 using UnityEngine;
 
 public interface IGameMode
@@ -6,7 +8,6 @@ public interface IGameMode
     IGameState GameState { get; }
     IPlayerState PlayerState { get; }
     IHUD HUD { get; }
-
 
     /// <summary>
     /// 获取指定类型的 Mgr
@@ -29,5 +30,19 @@ public interface IGameMode
     /// <returns></returns>
     GameObject CreateDefPawnByTransform(Transform trans);
 
+    /// <summary>
+    /// 注册 Actor 到 GameMode 管理
+    /// </summary>
+    void RegisterActor(Actor actor);
+    
+    /// <summary>
+    /// 删除Actor
+    /// </summary>
+    void KillActor(Actor actor);
+
+    /// <summary>
+    /// 根据组件类型查找所有持有该组件的 Actor
+    /// </summary>
+    IReadOnlyList<Actor> GetActorsWithComponent<T>() where T : class, IComponent;
 }
 

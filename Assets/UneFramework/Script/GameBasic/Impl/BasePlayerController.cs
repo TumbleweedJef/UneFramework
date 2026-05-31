@@ -1,3 +1,4 @@
+using StarterAssets;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,22 +10,22 @@ namespace UneFramework
     /// </summary>
     public abstract class BasePlayerController : MonoBehaviour, IPlayerController
     {
-        protected IGameMode GameMode { get; private set; }
+        protected IGameMode mGameMode { get; private set; }
         public virtual void SetGameMode(IGameMode gameMode)
         {
-            this.GameMode = gameMode;
+            this.mGameMode = gameMode;
         }
 
-        private GameObject player;
+        private GameObject mPlayer;
 
         public GameObject GetPlayer()
         {
-            return player;
+            return mPlayer;
         }
 
         public void SetPlayer(GameObject player)
         {
-            this.player = player;
+            this.mPlayer = player;
         }
     }
 }

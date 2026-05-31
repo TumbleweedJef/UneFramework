@@ -1,8 +1,11 @@
+using UneFramework;
 using UnityEngine;
 
 public interface IPanel
 {
     void Show();
     void Hide();
-    GameObject gameObject { get; } // 继承 Unity 对象基础能力
+    void SetVisibility(EUIVisibility visibility);
+    EUIVisibility Visibility { get; }
+    GameObject gameObject { get; }
 }
